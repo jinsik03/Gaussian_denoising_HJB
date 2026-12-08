@@ -258,3 +258,19 @@ details[open] > summary { margin-bottom: 13px; }
   .equation, .main-equation .equation { font-size: 1.02rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.general-section, .takeaway-section { max-width: 800px; margin: 65px auto 0; min-width: 0; }
+.general-section p, .takeaway-section p { color: #41484f; line-height: 1.9; margin: 20px 0; }
+.general-section h2, .takeaway-section h2 { margin-bottom: 28px; }
+.general-derivation { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 27px; }
+.general-derivation > summary { color: var(--teal); font-size: 16px; padding: 18px 0; }
+.general-derivation h3 { font-size: 21px; margin: 30px 0 18px; }
+.general-derivation .equation { margin: 22px 0; }
+.takeaway-list { padding-left: 24px; }
+.takeaway-list li { padding-left: 6px; margin: 22px 0; line-height: 1.9; color: #41484f; }
+.takeaway-list strong { color: var(--ink); }
+.takeaway-section .reading-note { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) {
+  .general-section, .takeaway-section { margin-top: 50px; }
+  .site-header nav { flex-wrap: wrap; justify-content: center; gap: 8px 18px; padding: 12px 0; }
+}

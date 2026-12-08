@@ -4,7 +4,7 @@
 
 Topics in System Software: Mathematical Principles of Diffusion Models, Fall 2026
 
-1차원 Gaussian denoising을 score-based reverse SDE와 stochastic control의 두 관점에서 살펴보는 interactive visualization입니다. Diffusion 수업에서 배운 reverse dynamics를 Advanced Financial Mathematics의 reward maximization과 Hamilton–Jacobi–Bellman (HJB) equation으로 다시 풀고, 두 접근이 같은 drift를 주는 과정을 설명합니다.
+1차원 Gaussian denoising을 score-based reverse SDE와 stochastic control의 두 관점에서 살펴보는 interactive visualization입니다. Diffusion 수업에서 배운 reverse dynamics를 Advanced Financial Mathematics의 expected return maximization과 Hamilton–Jacobi–Bellman (HJB) equation으로 다시 풀고, 두 접근이 같은 drift를 주는 과정을 설명합니다.
 
 ## 사용법
 
@@ -34,16 +34,26 @@ d\bar x(t)=-\sigma^2\nabla_x\log p_t(\bar x(t))\,dt+\sigma\,d\bar w(t),\qquad \b
 dy(s)=\sigma^2\nabla_x\log p_{T-s}(y(s))\,ds+\sigma\,d\overleftarrow w(s),\qquad s:0\to T.
 ```
 
-같은 initial law y(0)∼N(m,a²+σ²T)에서 drift를 control로 선택하고 다음 expected reward를 최대화합니다.
+같은 initial law y(0)∼N(m,a²+σ²T)에서 drift를 control로 선택하고 다음 expected return를 최대화합니다.
 
 ```math
-dy(s)=u_s\,ds+\sigma\,d\overleftarrow w(s),\qquad J(u)=\mathbb E\left[-\frac12\int_0^T u_s^2\,ds-\frac{\sigma^2}{2a^2}(y(T)-m)^2\right].
+\mathrm{d}y(s)=u_s\,\mathrm{d}s+\sigma\,\mathrm{d}\overleftarrow{w}(s).
 ```
 
-첫 항은 control effort에 대한 negative reward이고, terminal reward는 target Gaussian의 log-density에 맞춘 quadratic입니다. Value function V(s,x)는 현재 시간과 상태에서 얻을 수 있는 남은 expected reward의 supremum입니다. 적절한 regularity, admissibility, integrability 조건 아래 HJB는
+```math
+J(u)=\mathbb{E}\left[
+-\int_{0}^{T}\frac{u_s^{2}}{2}\,\mathrm{d}s
+-\frac{\sigma^{2}}{2a^{2}}\bigl(y(T)-m\bigr)^{2}
+\right],
+\qquad \max_{u}J(u).
+```
+
+시간에 걸쳐 누적한 running reward와 terminal reward의 합이 **return**입니다. 이 문제는 그 기댓값 J(u)를 최대화하는 **expected return maximization**입니다.
+
+첫 항은 control effort에 대한 negative reward이고, terminal reward는 target Gaussian의 log-density에 맞춘 quadratic입니다. Value function V(s,x)는 현재 시간과 상태에서 얻을 수 있는 남은 expected return의 supremum입니다. 적절한 regularity, admissibility, integrability 조건 아래 HJB는
 
 ```math
-V_s+\frac{\sigma^2}{2}V_{xx}+\max_u\left\{uV_x-\frac12u^2\right\}=0,\qquad V(T,x)=-\frac{\sigma^2}{2a^2}(x-m)^2
+V_s+\frac{\sigma^2}{2}V_{xx}+\max_u\left\{uV_x-\frac{1}{2}u^2\right\}=0,\qquad V(T,x)=-\frac{\sigma^2}{2a^2}(x-m)^2
 ```
 
 이며, 최대화하는 control은 u*=Vₓ입니다. Quadratic ansatz V(s,x)=−A(s)(x−m)²/2+C(s)를 대입하면 A′=A², C′=σ²A/2를 얻습니다. Terminal condition으로 두 coefficient를 정하면
@@ -62,6 +72,114 @@ u^*(s,x)=V_x(s,x)=\frac{\sigma^2(m-x)}{a^2+\sigma^2(T-s)}=\sigma^2\nabla_x\log p
 - **분포 복원은 개별 sample의 원상복구와 다릅니다.** Reverse 과정에는 새로운 noise를 사용하므로 forward trajectory를 그대로 되짚지 않습니다. 모든 입자를 평균 m에 모으는 것도 목표가 아닙니다.
 - **a=0은 별도의 singular limit입니다.** 이때 Brownian bridge drift가 나타나지만 expected control energy가 발산하므로, 이 실험은 a>0을 사용합니다.
 
+## Beyond Gaussian: 일반 reverse SDE와 HJB
+
+Gaussian 예제의 quadratic value function은 더 일반적인 **log-density value function**의 특수한 경우입니다. 이제 x(t)는 d차원이고, forward dynamics는 다음과 같다고 둡니다. g(t)>0은 시간에만 의존하는 scalar diffusion coefficient입니다.
+
+```math
+\mathrm{d}x(t)=f(x(t),t)\,\mathrm{d}t+g(t)\,\mathrm{d}w(t),
+\qquad x(0)\sim p_0.
+```
+
+s=T−t로 시간을 바꾸고, reference drift −f에 control u를 더합니다. 전체 reverse process를 복원하려면 y(0)∼p_T에서 시작합니다.
+
+```math
+\mathrm{d}y(s)=\bigl[-f(y(s),T-s)+u_s\bigr]\,\mathrm{d}s
++g(T-s)\,\mathrm{d}\overleftarrow{w}(s).
+```
+
+일반식에서는 diffusion 크기에 맞춰 control energy를 정규화합니다. 현재 y(s)=x에서 시작하는 optimal expected return을 V(s,x)로 정의합니다.
+
+```math
+\begin{aligned}
+V(s,x)=\sup_u\;\mathbb{E}\Bigg[&\log p_0(y(T))\\
+&-\int_s^T\left(
+\frac{\lVert u_r\rVert^2}{2g(T-r)^2}
++\nabla_x\!\cdot f(y(r),T-r)
+\right)\mathrm{d}r
+\;\Bigg|\;y(s)=x\Bigg].
+\end{aligned}
+```
+
+여기서 ∇ₓ·f는 f의 **공간 변수에 대한 divergence**입니다. Drift가 확률밀도를 압축하거나 팽창시키는 효과를 반영합니다. 이 항은 부호가 정해진 energy penalty가 아니며, 일반적인 state-dependent drift에서는 생략할 수 없습니다. ∇ₓ·f가 시간에만 의존하면 control 선택과 무관한 항이 됩니다.
+
+이 control 문제의 HJB와 terminal condition은 다음과 같습니다. ∇ₓ는 gradient, Δₓ는 Laplacian이며, 1차원에서는 각각 ∂ₓ, ∂ₓₓ입니다.
+
+```math
+\begin{aligned}
+0={}&V_s-f(x,T-s)\cdot\nabla_x V
++\frac{g(T-s)^2}{2}\Delta_x V
+-\nabla_x\!\cdot f(x,T-s)\\
+&+\max_u\left\{
+ u\cdot\nabla_x V-\frac{\lVert u\rVert^2}{2g(T-s)^2}
+\right\},\\
+V(T,x)={}&\log p_0(x).
+\end{aligned}
+```
+
+**왜 log-density가 value function이 되는가?** Forward density는 Fokker–Planck equation을 만족합니다.
+
+```math
+\partial_t p_t(x)
+=-\nabla_x\!\cdot\bigl(f(x,t)p_t(x)\bigr)
++\frac{g(t)^2}{2}\Delta_x p_t(x).
+```
+
+여기에 다음을 대입합니다.
+
+```math
+V(s,x)=\log p_{T-s}(x).
+```
+
+시간을 바꾸고 density를 미분하면 다음 식이 나옵니다.
+
+```math
+\begin{aligned}
+0={}&V_s-f(x,T-s)\cdot\nabla_x V
++\frac{g(T-s)^2}{2}\Delta_x V\\
+&+\frac{g(T-s)^2}{2}\lVert\nabla_x V\rVert^2
+-\nabla_x\!\cdot f(x,T-s).
+\end{aligned}
+```
+
+이 식은 HJB의 u에 대한 최대화를 수행한 식과 같습니다. p_t>0, 충분한 smoothness, SDE의 well-posedness 및 적절한 integrability·admissibility 조건 아래 이 V가 value function이며, 최적 control은
+
+```math
+u^*(s,x)=g(T-s)^2\nabla_x V(s,x)
+=g(T-s)^2\nabla_x\log p_{T-s}(x)
+```
+
+입니다. 이를 controlled dynamics에 대입하면
+
+```math
+\begin{aligned}
+\mathrm{d}y(s)={}&\bigl[-f(y(s),T-s)
++g(T-s)^2\nabla_x\log p_{T-s}(y(s))\bigr]\,\mathrm{d}s\\
+&+g(T-s)\,\mathrm{d}\overleftarrow{w}(s)
+\end{aligned}
+```
+
+를 얻습니다. 원래 감소하는 시간 t로 돌아가면 강의의 **일반 reverse-time SDE**입니다.
+
+```math
+\begin{aligned}
+\mathrm{d}\bar{x}(t)={}&\bigl[f(\bar{x}(t),t)
+-g(t)^2\nabla_x\log p_t(\bar{x}(t))\bigr]\,\mathrm{d}t\\
+&+g(t)\,\mathrm{d}\bar{w}(t),
+\qquad t:T\to0.
+\end{aligned}
+```
+
+앞의 1차원 Gaussian 예제에서는 f=0, g=σ입니다. **앞서 구한 value function은 이 절의 V에 σ²를 곱하고 σ² log(2πa²)/2를 더한 값**입니다. Objective의 양의 상수배와 control에 무관한 상수는 optimizer를 바꾸지 않으므로, 두 정규화는 같은 optimal drift를 줍니다. 여기서의 일반화는 g(t)가 공간에 의존하지 않는 경우이며, state-dependent diffusion에는 추가 항이 필요합니다. 이 log-density–HJB 연결은 Berner et al. (2024), §2.1–2.2의 관점을 return maximization 표기로 쓴 것입니다.
+
+## Takeaway
+
+- **이 발표는 같은 reverse dynamics를 두 수업의 언어로 얻을 수 있음을 보여줍니다.** Diffusion의 score와 stochastic control의 value gradient가 적절한 scaling 아래 같은 optimal drift를 줍니다. Gaussian 예제는 이를 직접 풀고 눈으로 확인할 수 있는 경우입니다.
+- **Denoising은 control energy와 terminal reward를 함께 고려하는 최적화로 이해할 수 있습니다.** 이 예제의 expected return maximization은 energy와 terminal penalty의 합을 최소화하는 것과 같습니다. Energy만 무조건 줄이는 문제로 두면 u=0이 선택되어 denoising을 설명할 수 없습니다. 일반 f에서는 divergence 보정도 포함됩니다.
+- **이 관점은 Schrödinger bridge와 optimal transport로 이어집니다.** 같은 초기분포·diffusion coefficient의 Brownian reference에 대한 path-space KL은 expected control energy에 비례합니다. 이 Gaussian 최적과정은 주어진 시작·종료 분포를 만족하므로, 그 두 분포를 고정한 과정들 중에서도 energy를 최소화하며 해당 Schrödinger bridge로 해석할 수 있습니다. 일반적인 SB는 endpoint distributions를 constraint로 지정하는 문제이고, 적절한 small-noise limit에서 dynamic OT와 연결됩니다. 유한한 noise에서 SB와 OT가 같은 문제라는 뜻은 아닙니다.
+
+교재의 연결 위치는 **§7.2.1 Dynamic OT, §7.2.3 Schrödinger Bridge와 Stochastic Control View, §7.3.3 small-noise limit**입니다. **Appendix C.2**는 이 연결에 쓰이는 Girsanov’s theorem을 다룹니다. 이 발표의 중심은 score–HJB 연결이며, OT/SB는 그 해석을 확장하는 배경입니다.
+
 ## 구현
 
 HTML, CSS, JavaScript와 Canvas API로 구현한 static website입니다. 모든 sample과 통계는 브라우저 안에서 계산합니다. 외부 runtime library, CDN, API, 로그인, 모델 학습은 사용하지 않습니다. 수식은 로컬 `equations.js`가 native MathML로 렌더링하며 TeX annotation을 포함합니다.
@@ -72,7 +190,7 @@ Forward Brownian increments와 reverse linear Gaussian SDE의 **exact Gaussian t
 |---|---|
 | `index.html` | 수학 설명과 interactive 화면 |
 | `style.css` | 반응형 레이아웃 |
-| `model.js` | Gaussian moments, score, value, reward와 sample 생성 |
+| `model.js` | Gaussian moments, score, value, expected return과 sample 생성 |
 | `app.js` | Parameter controls, 재생, density/histogram과 drift 차트 |
 | `equations.js` | MathML 수식 |
 | `icon.svg` | 사이트 아이콘 |
@@ -96,7 +214,7 @@ python3 -m http.server 8000
 node --test tests/model.test.mjs
 ```
 
-검증 항목은 HJB residual과 terminal condition, score/HJB drift의 일치, expected reward, forward/reverse moments, conditional innovation variance, endpoint sample의 연속성과 seed 재현성입니다.
+검증 항목은 HJB residual과 terminal condition, score/HJB drift의 일치, expected return, forward/reverse moments, conditional innovation variance, endpoint sample의 연속성과 seed 재현성입니다.
 
 ## GitHub Pages 배포
 
@@ -117,9 +235,7 @@ python3 scripts/export_github_pages.py --output output/gaussian-denoising-github
 ## 참고문헌
 
 - Course lecture, *Lecture 3 — Score SDE Framework*, PDF pp. 63–65 (slides 57–59/84): reverse-time SDE와 sampling clock 표기.
-- Lai et al., *The Principles of Diffusion Models*. [arXiv:2510.21890](https://arxiv.org/abs/2510.21890).
+- Lai et al., *The Principles of Diffusion Models*, v3 (2026), §§7.2–7.4 및 Appendix C.2. [arXiv:2510.21890](https://arxiv.org/abs/2510.21890).
 - Song et al., *Score-Based Generative Modeling through Stochastic Differential Equations*, ICLR 2021. [arXiv:2011.13456](https://arxiv.org/abs/2011.13456).
-- Berner, Richter, Ullrich, *An optimal control perspective on diffusion-based generative modeling*, TMLR 2024. [arXiv:2211.01364](https://arxiv.org/abs/2211.01364).
+- Berner, Richter, Ullrich, *An optimal control perspective on diffusion-based generative modeling*, TMLR 2024. [arXiv:2211.01364](https://arxiv.org/abs/2211.01364), 특히 §§2.1–2.2.
 - GitHub Docs, [Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) 및 [Adding a file to a repository](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository).
-
-페이지 구성 참고: [Value Forcing](https://chongyi-zheng.github.io/value-forcing/)

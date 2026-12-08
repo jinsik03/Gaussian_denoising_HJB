@@ -11,7 +11,7 @@
   const stages = {
     forward: { title: 'Noise를 더하면 분포가 넓어집니다.', description: '평균 m, 표준편차 a인 데이터에 Brownian noise를 더합니다. 평균은 유지되고 variance만 증가합니다.', equation: 'forward', caption: 'Forward marginal · t: 0 → T', start: '데이터 · t = 0', end: 'Noise 추가 · t = T' },
     score: { title: 'Score를 따라 원래 분포를 복원합니다.', description: 'Forward의 마지막 분포에서 복원 시간 s = 0으로 시작합니다. s가 증가할수록 대응되는 원래 시간 t = T − s는 감소하며, 분포의 폭을 원래대로 되돌립니다.', equation: 'reverse', caption: 'Reverse SDE · s: 0 → T', start: 'Noisy 분포 · s = 0 (t = T)', end: '데이터 복원 · s = T (t = 0)' },
-    hjb: { title: 'HJB로 구한 최적 drift도 같은 식입니다.', description: 'Expected reward를 최대화하는 control을 구하면, score 기반 복원과 같은 drift가 나옵니다. 두 drift가 모든 상태에서 일치합니다.', equation: 'equality', caption: 'Score drift = HJB optimal drift · s: 0 → T', start: 'Noisy 분포 · s = 0 (t = T)', end: '데이터 복원 · s = T (t = 0)' }
+    hjb: { title: 'HJB로 구한 최적 drift도 같은 식입니다.', description: 'Expected return를 최대화하는 control을 구하면, score 기반 복원과 같은 drift가 나옵니다. 두 drift가 모든 상태에서 일치합니다.', equation: 'equality', caption: 'Score drift = HJB optimal drift · s: 0 → T', start: 'Noisy 분포 · s = 0 (t = T)', end: '데이터 복원 · s = T (t = 0)' }
   };
   const state = { stage: 'forward', frame: 0, seed: 42, view: 'both', playing: false, animation: 0, lastTime: null, accumulator: 0, simulation: null, p: { m: 0, a: 0.5, sigma: 1, T: 1 } };
   const count = 600, frames = 240;
