@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gaussian denoising의 score-based reverse SDE와 stochastic control의 HJB 풀이가 같은 drift를 주는 과정을 살펴봅니다.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Gaussian Denoising through Stochastic Control</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="equations.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top">Gaussian Denoising</a>
+    <nav aria-label="페이지 탐색"><a href="#experiment">Demo</a><a href="#explanation">Method</a><a href="#observations">Observations</a><a href="#references">References</a></nav>
+  </header>
+  <main id="top">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title"><span>Gaussian Denoising</span><br>through Stochastic Control</h1>
+      <p class="author">Jinsik Kim</p>
+      <p class="affiliation">Seoul National University</p>
+      <p class="course-metadata">Course project · Mathematical Principles of Diffusion Models</p>
+      <div class="resource-links" aria-label="프로젝트 자료">
+        <a href="#experiment">Interactive Demo</a>
+        <a href="gaussian-denoising-source.zip" download>Code</a>
+        <a href="README.md">README</a>
+      </div>
+    </section>
+    <section class="project-summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Overview</h2>
+      <p>Diffusion 수업에서 배운 <strong>score와 reverse-time SDE</strong>를, Advanced Financial Mathematics에서 배운 <strong>stochastic control과 HJB</strong>로 다시 봅니다. 1차원 Gaussian 예제를 두 관점에서 풀고, 같은 drift와 같은 확률과정을 얻는 과정을 살펴봅니다.</p>
+    </section>
+
+    <section id="experiment" aria-labelledby="experiment-title">
+      <div class="section-heading"><h2 id="experiment-title">Interactive Demo</h2><span>600 samples · 1D Gaussian</span></div>
+      <div class="stage-tabs" role="tablist" aria-label="실험 단계">
+        <button type="button" role="tab" id="tab-forward" aria-controls="experiment-panel" aria-selected="true" tabindex="0" data-stage="forward">Noise 추가</button>
+        <button type="button" role="tab" id="tab-score" aria-controls="experiment-panel" aria-selected="false" tabindex="-1" data-stage="score">Score로 복원</button>
+        <button type="button" role="tab" id="tab-hjb" aria-controls="experiment-panel" aria-selected="false" tabindex="-1" data-stage="hjb">HJB로 다시 보기</button>
+      </div>
+      <div id="experiment-panel" role="tabpanel" aria-labelledby="tab-forward" tabindex="0">
+        <div class="stage-summary"><h3 id="stage-title">Noise를 더하면 분포가 넓어집니다.</h3><p id="stage-description">평균 m, 표준편차 a인 데이터에 Brownian noise를 더합니다. 평균은 유지되고 variance만 증가합니다.</p></div>
+        <div class="experiment-layout">
+          <div class="experiment-main">
+            <div class="chart-heading"><h3>현재 분포와 원래 데이터</h3><output id="chart-time" aria-live="off">t = 0.00</output></div>
+            <div class="legend" aria-label="그래프 범례"><span><i class="legend-line current"></i>현재 분포 · 이론</span><span><i class="legend-line target"></i>원래 데이터 · 이론</span><span><i class="legend-block"></i>표본 histogram</span></div>
+            <div class="density-wrap"><canvas id="density-chart" role="img" aria-label="시간에 따른 Gaussian 확률밀도와 표본 histogram"></canvas></div>
+            <div class="playback">
+              <button type="button" id="play" class="play-button" aria-label="재생"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-label">재생</span></button>
+              <button type="button" id="reset" class="quiet-button" aria-label="현재 단계의 처음으로 돌아가기">처음</button>
+              <label class="sr-only" for="time">현재 단계의 시간</label><input id="time" type="range" min="0" max="240" step="1" value="0">
+              <output id="time-out" for="time">t = 0.00 / 1.00</output>
+            </div>
+            <div class="time-direction"><span id="time-start">데이터 · t = 0</span><span id="time-end">Noise 추가 · t = T</span></div>
+            <dl class="moment-strip"><div><dt>이론적 평균</dt><dd id="mean-value">0.00</dd></div><div><dt>현재 표준편차</dt><dd id="std-value">0.50</dd></div><div><dt>원래 데이터의 표준편차</dt><dd id="target-std-value">0.50</dd></div></dl>
+            <div class="main-equation"><p id="equation-caption">Forward marginal</p><div id="main-equation" class="equation" data-equation="forward"></div></div>
+          </div>
+          <aside class="controls" aria-labelledby="controls-title">
+            <h3 id="controls-title">분포 설정</h3>
+            <div class="control-group"><label for="data-std">데이터의 표준편차 <i>a</i><output id="data-std-out" for="data-std">0.50</output></label><input id="data-std" type="range" min="0.15" max="1.5" step="0.05" value="0.5"></div>
+            <div class="control-group"><label for="noise">Diffusion coefficient <i>σ</i><output id="noise-out" for="noise">1.00</output></label><input id="noise" type="range" min="0.15" max="2" step="0.05" value="1"></div>
+            <details class="parameter-details"><summary>평균과 시간 설정</summary>
+              <div class="control-group"><label for="mean">평균 <i>m</i><output id="mean-out" for="mean">0.00</output></label><input id="mean" type="range" min="-2" max="2" step="0.1" value="0"></div>
+              <div class="control-group"><label for="horizon">진행 시간 <i>T</i><output id="horizon-out" for="horizon">1.00</output></label><input id="horizon" type="range" min="0.25" max="3" step="0.25" value="1"></div>
+            </details>
+            <button type="button" id="resample" class="seed-button">새 표본 생성</button>
+          </aside>
+        </div>
+
+        <section id="drift-comparison" class="drift-comparison" aria-labelledby="drift-title" hidden>
+          <div class="section-heading"><div><h3 id="drift-title">두 식을 각각 계산해도 같습니다.</h3></div><div class="comparison-toggle" role="group" aria-label="표시할 drift"><button type="button" data-drift-view="both" aria-pressed="true">함께</button><button type="button" data-drift-view="score" aria-pressed="false">Score</button><button type="button" data-drift-view="hjb" aria-pressed="false">HJB</button></div></div>
+          <p>같은 시간 <i>s</i>, 같은 상태 <i>x</i>에서 score drift와 HJB의 최적 drift를 비교합니다.</p>
+          <div class="drift-layout"><div><div class="legend"><span><i class="legend-line current"></i>Score drift</span><span><i class="legend-line hjb"></i>HJB drift</span></div><div class="drift-wrap"><canvas id="drift-chart" role="img" aria-label="상태 x에 따른 score drift와 HJB drift 비교"></canvas></div></div><div class="probe-control"><label for="probe">확인할 상태 <i>x</i><output id="probe-out" for="probe">1.00</output></label><input id="probe" type="range" min="-4" max="4" step="0.01" value="1"><dl class="probe-values"><div><dt>Score drift</dt><dd id="score-drift">−0.80</dd></div><div><dt>HJB drift</dt><dd id="hjb-drift">−0.80</dd></div><div><dt>두 값의 차이</dt><dd id="drift-difference">0</dd></div></dl><p>같은 초기 분포와 noise coefficient에서 drift까지 같으므로, 두 접근은 같은 process law를 줍니다.</p></div></div>
+        </section>
+      </div>
+      <p id="app-status" class="app-status" role="status" aria-live="polite"></p>
+      <noscript><p class="error-notice">인터랙티브 실험에는 JavaScript가 필요합니다. </p></noscript>
+    </section>
+
+    <section id="explanation" class="explanation" aria-labelledby="explanation-title">
+      <div class="section-heading"><h2 id="explanation-title">From Score to Optimal Control</h2></div>
+      <article class="stage-explanation" data-explanation="forward">
+        <h3>출발점은 간단한 Gaussian 데이터입니다.</h3>
+        <p>데이터의 평균은 <i>m</i>, 표준편차는 <i>a</i>입니다. 시간 <i>t</i>가 0에서 <i>T</i>로 증가하며 Brownian noise를 더합니다.</p>
+        <div class="equation" data-equation="forwardSde"></div>
+        <p><i>f</i> = 0, <i>g</i>(<i>t</i>) ≡ <i>σ</i>인 Brownian diffusion을 고려합니다. <i>σ</i>는 상수 diffusion coefficient입니다.</p>
+        <p>시간 <i>t</i>에서 variance에는 <i>σ</i>²<i>t</i>가 더해집니다. 그래프의 중심이 움직이기보다 폭이 넓어지는 것을 확인할 수 있습니다.</p>
+        <div class="equation" data-equation="forward"></div>
+        <p>이제 질문은 반대입니다. 이렇게 넓어진 분포에서 시작해 원래 데이터 분포로 돌아오려면, 입자를 어느 방향으로 얼마나 움직여야 할까요?</p>
+        <button type="button" class="text-button" data-go-stage="score">Score 실험 보기 <span aria-hidden="true">↗</span></button>
+      </article>
+      <article class="stage-explanation" data-explanation="score">
+        <h3>Reverse SDE에서는 원래 시간 <i>t</i>가 감소합니다.</h3>
+        <p><i>t</i>는 <i>T</i>에서 0으로 흐르며 <i>dt</i> &lt; 0입니다.</p>
+        <div class="equation" data-equation="reverseOriginal"></div>
+        <h4>복원에 걸린 시간을 <i>s</i>로 쓰면 0부터 시작할 수 있습니다.</h4>
+        <p>같은 과정을 <i>y</i>(<i>s</i>)로 표기합니다. 복원과 HJB에는 증가하는 시간 <i>s</i>를 사용합니다.</p>
+        <div class="equation" data-equation="clockMapping"></div>
+        <div class="equation" data-equation="reverse"></div>
+        <p><i>dt</i> = −<i>ds</i>이므로 drift 앞의 부호가 바뀝니다. <strong>Score 자체의 정의나 부호가 바뀐 것은 아닙니다.</strong> 마지막 항의 왼쪽 화살표가 붙은 <i>w</i>는 증가하는 <i>s</i>에 대한 Brownian motion을 나타냅니다.</p>
+        <h4>이 Gaussian 예제에서는 score를 직접 계산할 수 있습니다.</h4>
+        <p>1차원이므로 ∇<sub><i>x</i></sub> = ∂<sub><i>x</i></sub>입니다.</p>
+        <div class="equation" data-equation="score"></div>
+        <p>중심보다 오른쪽에 있는 입자는 왼쪽으로, 왼쪽에 있는 입자는 오른쪽으로 당겨집니다. 동시에 Brownian noise도 계속 작용합니다. 복원할수록 중심으로 당기는 계수가 커져, 마지막에는 표준편차 <i>a</i>인 데이터 분포가 됩니다.</p>
+        <p>복원 과정의 초기 분포는 forward의 마지막 분포입니다.</p>
+        <div class="equation" data-equation="initial"></div>
+        <button type="button" class="text-button" data-go-stage="hjb">HJB 실험 보기 <span aria-hidden="true">↗</span></button>
+      </article>
+      <article class="stage-explanation" data-explanation="hjb">
+        <h3>이번에는 drift를 선택하는 control 문제로 봅니다.</h3>
+        <p>복원 시간 <i>s</i>가 0에서 <i>T</i>로 흐르는 동안 drift <i>u</i><sub><i>s</i></sub>를 선택합니다. 큰 control을 계속 쓰면 effort가 들고, 마지막에 중심 <i>m</i>에서 멀어져도 penalty를 받습니다. 두 항을 음의 reward로 두고, 그 기댓값을 최대화합니다.</p>
+        <p>Controlled dynamics와 초기 분포는 다음과 같습니다. 시작 분포는 score 기반 복원과 동일하게 둡니다.</p>
+        <div class="equation" data-equation="controlled"></div>
+        <div class="equation" data-equation="initial"></div>
+        <div class="equation" data-equation="objective"></div>
+        <p>Terminal penalty의 계수는 원하는 데이터의 표준편차 <i>a</i>와 diffusion coefficient <i>σ</i>에 맞춰 정했습니다. 이 선택 아래에서 score가 만든 reverse dynamics와 control의 최적 dynamics를 비교합니다.</p>
+        <h4>Value function은 앞으로 얻을 수 있는 최적의 expected reward입니다.</h4>
+        <p><i>V</i>(<i>s</i>, <i>x</i>)는 현재 복원 시간 <i>s</i>, 상태 <i>y</i>(<i>s</i>) = <i>x</i>에서 시작해 남은 구간의 expected reward를 최대화한 값입니다. Dynamic programming을 적용하면 HJB equation과 terminal condition을 얻습니다.</p>
+        <div class="equation" data-equation="hjb"></div>
+        <div class="equation" data-equation="terminal"></div>
+        <p>중괄호 안은 <i>u</i>에 대한 concave quadratic입니다. 따라서 이를 최대화하는 control은 value function의 gradient입니다.</p>
+        <div class="equation" data-equation="optimal"></div>
+        <p>이를 HJB에 대입하면 다음 식을 풀면 됩니다.</p>
+        <div class="equation" data-equation="reducedHjb"></div>
+        <ol class="ansatz-steps">
+          <li><h4>Quadratic 형태로 놓습니다.</h4>
+            <p>Terminal reward가 quadratic이므로 value function도 다음 형태로 찾습니다. <i>A</i>(<i>s</i>), <i>C</i>(<i>s</i>)는 이 풀이에서 결정할 두 미지함수입니다.</p>
+            <div class="equation" data-equation="ansatz"></div>
+          </li>
+          <li><h4>HJB에 대입하고 계수를 맞춥니다.</h4>
+            <p>위 식을 미분해 대입하면 다음과 같습니다. Prime은 <i>s</i>에 대한 미분입니다.</p>
+            <div class="equation" data-equation="ansatzSubstitution"></div>
+            <p>모든 상태 <i>x</i>에서 성립해야 하므로 quadratic 항과 상수항의 계수가 각각 0이어야 합니다. Terminal condition까지 함께 쓰면 두 ODE를 얻습니다.</p>
+            <div class="equation" data-equation="coefficients"></div>
+          </li>
+          <li><h4>Terminal condition으로 두 함수를 구합니다.</h4>
+            <p>첫 ODE를 풀고 그 결과를 두 번째 식에 대입하면 다음을 얻습니다.</p>
+            <div class="equation" data-equation="coefficientSolutions"></div>
+          </li>
+        </ol>
+        <p>이제 value function을 상태 <i>x</i>로 미분하면 최적 drift를 얻습니다. 앞에서 계산한 score drift와 같은 식입니다.</p>
+        <div class="equation conclusion-equation" data-equation="feedbackFromAnsatz"></div>
+        <p>적절한 regularity, admissibility, integrability 조건 아래에서 control maximization 문제와 HJB는 동치이며, 그 해가 value function입니다.</p>
+      </article>
+    </section>
+
+    <section id="observations" class="observations" aria-labelledby="observations-title">
+      <h2 id="observations-title">What to Observe</h2>
+      <ol class="observation-list">
+        <li><h3>중심을 유지하며 분포의 폭이 바뀝니다.</h3><p>Forward에서는 noise가 더해져 분포가 넓어지고, reverse에서는 평균 <i>m</i>을 유지하며 표준편차가 원래의 <i>a</i>로 돌아옵니다.</p></li>
+        <li><h3>두 풀이의 drift가 겹칩니다.</h3><p>같은 시간과 상태에서 score와 HJB의 gradient를 각각 계산하면 같은 값이 나옵니다. Parameter를 바꿔도 이 예제의 두 식은 일치합니다.</p></li>
+        <li><h3>복원 과정은 데이터 분포를 재현합니다.</h3><p>Reverse 과정의 각 입자는 새로운 Brownian noise 아래에서 움직입니다. 전체 분포가 복원되더라도, 입자마다 원래 지나온 경로를 되짚을 필요는 없습니다.</p></li>
+      </ol>
+    </section>
+    <section id="references" class="references" aria-labelledby="references-title">
+      <h2 id="references-title">References</h2>
+      <ol>
+        <li><a href="https://arxiv.org/abs/2510.21890">Lai et al. The Principles of Diffusion Models (2025)</a><span>Diffusion models의 확률적 관점과 이론적 배경.</span></li>
+        <li><a href="https://arxiv.org/abs/2011.13456">Song et al. Score-Based Generative Modeling through Stochastic Differential Equations (ICLR 2021)</a><span>Score와 reverse-time SDE의 연결.</span></li>
+        <li>Advanced Financial Mathematics<span>Stochastic control, dynamic programming, HJB equation에 관한 수업 내용.</span></li>
+      </ol>
+    </section>
+    <footer class="site-footer"><p>Jinsik Kim · Seoul National University</p><a href="#top">Back to top</a></footer>
+  </main>
+</body>
+</html>
