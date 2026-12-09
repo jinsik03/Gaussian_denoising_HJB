@@ -62,6 +62,13 @@
     const generalControlEnergy = (control, time) => frac(normSquared(control), row(num(2), diffusionSquared(time)));
     const continuation = (...children) => row(gap(), ...children);
 
+    const controlFunction = (name, state, clock, control) => call(name, row(state, op(','), clock, op(','), control));
+    const controlMaximum = () => node('munder', [op('max', { movablelimits: 'true' }), row(id('u'), op('∈'), id('U'))]);
+    const admissibleMaximum = () => node('munder', [
+      op('max', { movablelimits: 'true' }),
+      node('mtable', [node('mtr', [node('mtd', [id('u')])]), node('mtr', [node('mtd', [node('mtext', ['admissible'])])])], { columnalign: 'center', rowspacing: '0.1em' })
+    ]);
+
     const expressions = {
       forward: () => ({
         body: row(sub(id('p'), id('t')), op('='), normal(row(square('a'), op('+'), square('σ'), id('t')))),
@@ -257,6 +264,50 @@
         body: row(sub(id('V'), id('Gaussian', { mathvariant: 'normal' })), timeState(), op('='), square('σ'), id('V'), timeState(), op('+'), frac(square('σ'), num(2)), id('log', { mathvariant: 'normal' }), paren(num(2), id('π'), square('a'))),
         tex: String.raw`V_{\mathrm{Gaussian}}(s,x)=\sigma^{2}V(s,x)+\frac{\sigma^{2}}{2}\log(2\pi a^{2})`,
         label: 'The Gaussian example value function at s and x equals sigma squared times the normalized value V of s and x, plus sigma squared over two times log of two pi a squared.'
+      }),
+      controlFrameworkDynamics: () => ({
+        body: lines(
+          row(differential(call('y', id('τ'))), op('='), controlFunction('f', call('y', id('τ')), id('τ'), sub(id('u'), id('τ'))), differential('τ'), op('+'), controlFunction('g', call('y', id('τ')), id('τ'), sub(id('u'), id('τ'))), differential(call('w', id('τ')))),
+          row(call('y', id('s')), op('='), id('x'))
+        ),
+        tex: String.raw`\begin{aligned}dy(\tau)&=f(y(\tau),\tau,u_{\tau})\,d\tau+g(y(\tau),\tau,u_{\tau})\,dw(\tau),\\y(s)&=x.\end{aligned}`,
+        label: 'The scalar controlled dynamics: d y of tau equals f evaluated at y of tau, tau, and u sub tau, times d tau, plus g evaluated at the same state, time, and control, times d w of tau. The initial condition at time s is y of s equals x.'
+      }),
+      controlFrameworkReturn: () => ({
+        body: row(
+          id('J'), paren(id('s'), op(','), id('x'), op(';'), id('u')), op('='), id('E', { mathvariant: 'double-struck' }),
+          op('[', { fence: 'true', stretchy: 'true' }),
+          integral(id('s'), id('T')), controlFunction('r', call('y', id('τ')), id('τ'), sub(id('u'), id('τ'))), differential('τ'),
+          op('+'), call('Φ', call('y', id('T'))),
+          op('|', { separator: 'true', stretchy: 'true' }), call('y', id('s')), op('='), id('x'), op(']', { fence: 'true', stretchy: 'true' })
+        ),
+        tex: String.raw`J(s,x;u)=\mathbb{E}\!\left[\int_{s}^{T}r(y(\tau),\tau,u_{\tau})\,d\tau+\Phi(y(T))\;\middle|\;y(s)=x\right]`,
+        label: 'J of s, x, and control u is the conditional expectation, given y of s equals x, of the integral from s to T of the running reward r evaluated at y of tau, tau, and u sub tau, integrated with respect to tau, plus the terminal reward capital Phi at y of T.'
+      }),
+      controlFrameworkValue: () => ({
+        body: row(id('V'), timeState(), op('='), admissibleMaximum(), id('J'), paren(id('s'), op(','), id('x'), op(';'), id('u'))),
+        tex: String.raw`V(s,x)=\max_{\substack{u\\\mathrm{admissible}}}J(s,x;u)`,
+        label: 'V of s and x is the maximum of J of s, x, and u over admissible controls u. Attainment of the maximum is assumed.'
+      }),
+      controlFrameworkHjb: () => ({
+        body: lines(
+          row(partial('s'), op('+'), controlMaximum(), op('{', { fence: 'true' }),
+            controlFunction('f', id('x'), id('s'), id('u')), partial('x'), op('+'),
+            frac(sup(controlFunction('g', id('x'), id('s'), id('u')), num(2)), num(2)), partial('xx'), op('+'),
+            controlFunction('r', id('x'), id('s'), id('u')), op('}', { fence: 'true' }), op('='), num(0)),
+          row(id('V'), paren(id('T'), op(','), id('x')), op('='), call('Φ', id('x')))
+        ),
+        tex: String.raw`\begin{aligned}V_s+\max_{u\in U}\left\{f(x,s,u)V_x+\frac{g(x,s,u)^{2}}{2}V_{xx}+r(x,s,u)\right\}&=0,\\V(T,x)&=\Phi(x).\end{aligned}`,
+        label: 'The scalar HJB equation: V sub s plus the maximum over u in U of f at x, s, and u times V sub x, plus g at x, s, and u squared over two times V sub x x, plus the running reward r at x, s, and u, equals zero. The terminal condition is V of T and x equals capital Phi of x.'
+      }),
+      controlFrameworkSpecialization: () => ({
+        body: lines(
+          row(controlFunction('f', id('x'), id('s'), id('u')), op('='), id('u'), op(','), gap(), controlFunction('g', id('x'), id('s'), id('u')), op('='), id('σ')),
+          row(controlFunction('r', id('x'), id('s'), id('u')), op('='), op('−'), frac(square('u'), num(2)), op(','), gap(), call('Φ', id('x')), op('='), op('−'), frac(row(square('σ'), distanceSquared()), row(num(2), square('a')))),
+          row(id('U'), op('='), id('R', { mathvariant: 'double-struck' }))
+        ),
+        tex: String.raw`\begin{aligned}f(x,s,u)&=u,&g(x,s,u)&=\sigma,\\r(x,s,u)&=-\frac{u^{2}}{2},&\Phi(x)&=-\frac{\sigma^{2}(x-m)^{2}}{2a^{2}},\\U&=\mathbb{R}.\end{aligned}`,
+        label: 'For the Gaussian example, the drift coefficient f at x, s, and u is u, and the diffusion coefficient g is sigma. The running reward r is minus u squared over two. The terminal reward capital Phi of x is minus sigma squared times the square of x minus m divided by two a squared. The control set U is the real numbers.'
       })
     };
 

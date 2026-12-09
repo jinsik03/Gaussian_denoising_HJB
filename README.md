@@ -34,7 +34,7 @@ d\bar x(t)=-\sigma^2\nabla_x\log p_t(\bar x(t))\,dt+\sigma\,d\bar w(t),\qquad \b
 dy(s)=\sigma^2\nabla_x\log p_{T-s}(y(s))\,ds+\sigma\,d\overleftarrow w(s),\qquad s:0\to T.
 ```
 
-같은 initial law y(0)∼N(m,a²+σ²T)에서 drift를 control로 선택하고 다음 expected return를 최대화합니다.
+같은 initial law y(0)∼N(m,a²+σ²T)에서 drift를 control로 선택하고 다음 expected return을 최대화합니다.
 
 ```math
 \mathrm{d}y(s)=u_s\,\mathrm{d}s+\sigma\,\mathrm{d}\overleftarrow{w}(s).
@@ -50,13 +50,77 @@ J(u)=\mathbb{E}\left[
 
 시간에 걸쳐 누적한 running reward와 terminal reward의 합이 **return**입니다. 이 문제는 그 기댓값 J(u)를 최대화하는 **expected return maximization**입니다.
 
-첫 항은 control effort에 대한 negative reward이고, terminal reward는 target Gaussian의 log-density에 맞춘 quadratic입니다. Value function V(s,x)는 현재 시간과 상태에서 얻을 수 있는 남은 expected return의 supremum입니다. 적절한 regularity, admissibility, integrability 조건 아래 HJB는
+첫 항은 control effort에 대한 negative reward이고, terminal reward는 target Gaussian의 log-density에 맞춘 quadratic입니다. 이 objective를 어떤 방법으로 최대화할 수 있을까요?
+
+### HJB는 무엇인가?
+
+**Hamilton–Jacobi–Bellman (HJB) equation은 continuous-time Bellman optimality equation입니다.** Value function V(s,x)는 현재 시간 s, 상태 x에서 앞으로 얻을 수 있는 최대 expected return입니다. Dynamic programming의 핵심은 “짧은 구간에서 받은 reward와 그 이후의 optimal expected return을 합해, 현재 control을 선택한다”는 것입니다. HJB는 이 원리를 각 시간과 상태에서 표현한 미분방정식입니다.
+
+### 일반적인 expected return maximization 문제
+
+일반적인 **1차원 controlled diffusion**을 생각합니다. 여기서는 f와 g를 SDE의 drift와 diffusion coefficient에만 사용하고, **running reward는 r, terminal reward는 Φ**로 구분합니다. s는 현재 시간, τ는 s부터 T까지 증가하는 시간 변수이며, w는 Brownian motion입니다.
+
+```math
+\begin{aligned}
+\mathrm{d}y(\tau)={}&f(y(\tau),\tau,u_\tau)\,\mathrm{d}\tau
++g(y(\tau),\tau,u_\tau)\,\mathrm{d}w(\tau),\\
+y(s)={}&x.
+\end{aligned}
+```
+
+Control u의 expected return과 value function을 다음과 같이 둡니다. Admissible control은 현재까지의 정보만 사용하고, SDE와 expected return이 잘 정의되도록 하는 허용 가능한 control입니다. 아래에서는 최댓값이 달성되는 경우를 다룹니다.
+
+```math
+\begin{aligned}
+J(s,x;u)&=\mathbb E\left[
+\int_s^T r(y(\tau),\tau,u_\tau)\,\mathrm{d}\tau
++\Phi(y(T))\;\middle|\;y(s)=x
+\right],\\
+V(s,x)&=\max_{u\;\mathrm{admissible}}J(s,x;u).
+\end{aligned}
+```
+
+### 정리 — Expected return maximization과 HJB
+
+Controlled SDE의 well-posedness와 dynamic programming 원리가 성립하고, 필요한 smoothness·growth·integrability 조건 및 admissible maximizing feedback의 존재를 가정합니다. 그러면 **expected return maximization 문제는 다음 HJB와 terminal condition을 풀고, 중괄호를 최대화하는 control을 선택하는 문제와 동치입니다.**
+
+```math
+\begin{aligned}
+0={}&V_s+\max_{u\in U}\left\{
+ f(x,s,u)V_x
++\frac{g(x,s,u)^2}{2}V_{xx}
++r(x,s,u)\right\},\\
+V(T,x)={}&\Phi(x).
+\end{aligned}
+```
+
+U는 각 시점에서 허용되는 control 값의 집합입니다. 이 관계는 다음 두 방향을 포함합니다.
+
+1. **최적화 문제에서 HJB로:** Value function이 충분히 smooth하면 HJB와 terminal condition을 만족합니다.
+2. **HJB에서 최적화 문제로:** HJB의 classical solution이 필요한 growth·integrability 조건을 만족하고, 중괄호의 최댓값을 달성하는 feedback이 admissible하면, 그 해는 value function이고 해당 feedback은 optimal control입니다.
+
+여기서 classical solution은 s에 대해 한 번, x에 대해 두 번 연속 미분 가능하고 terminal time까지 연속인 해입니다. Integrability 조건은 Itô formula의 기댓값과 terminal limit를 정당화하는 조건이며, 특히 stochastic integral의 기댓값이 0이어야 합니다. 이 정리는 dynamic programming과 verification theorem을 함께 요약한 것입니다. 증명 대신 이 연결을 사용합니다. 참고: Björk, *Equilibrium Theory in Continuous Time*, §1.3, Theorems 1.3.1–1.3.2.
+
+### 우리 Gaussian 문제에 대입하기
+
+우리 세팅에서는 일반형의 함수와 control 집합을 다음과 같이 선택합니다.
+
+```math
+\begin{aligned}
+f(x,s,u)&=u, & g(x,s,u)&=\sigma,\\
+r(x,s,u)&=-\frac{u^2}{2}, &
+\Phi(x)&=-\frac{\sigma^2}{2a^2}(x-m)^2,
+\qquad U=\mathbb R.
+\end{aligned}
+```
+
+따라서 diffusion 항은 control과 무관하여 max 밖으로 나옵니다. 위 정리의 HJB는 바로 다음 식이 됩니다.
 
 ```math
 V_s+\frac{\sigma^2}{2}V_{xx}+\max_u\left\{uV_x-\frac{1}{2}u^2\right\}=0,\qquad V(T,x)=-\frac{\sigma^2}{2a^2}(x-m)^2
 ```
 
-이며, 최대화하는 control은 u*=Vₓ입니다. Quadratic ansatz V(s,x)=−A(s)(x−m)²/2+C(s)를 대입하면 A′=A², C′=σ²A/2를 얻습니다. Terminal condition으로 두 coefficient를 정하면
+중괄호를 최대화하는 control은 u*=Vₓ입니다. Quadratic ansatz V(s,x)=−A(s)(x−m)²/2+C(s)를 대입하면 A′=A², C′=σ²A/2를 얻습니다. Terminal condition으로 두 coefficient를 정하면
 
 ```math
 u^*(s,x)=V_x(s,x)=\frac{\sigma^2(m-x)}{a^2+\sigma^2(T-s)}=\sigma^2\nabla_x\log p_{T-s}(x).
@@ -234,6 +298,7 @@ python3 scripts/export_github_pages.py --output output/gaussian-denoising-github
 
 ## 참고문헌
 
+- Tomas Björk, *Equilibrium Theory in Continuous Time* (2012), §1.3, Theorems 1.3.1–1.3.2: HJB와 verification theorem. [Lecture notes](https://www.math.kth.se/matstat/fofu/Equilibrium%20Course%20Lecture%20Notes.pdf#page=19).
 - Course lecture, *Lecture 3 — Score SDE Framework*, PDF pp. 63–65 (slides 57–59/84): reverse-time SDE와 sampling clock 표기.
 - Lai et al., *The Principles of Diffusion Models*, v3 (2026), §§7.2–7.4 및 Appendix C.2. [arXiv:2510.21890](https://arxiv.org/abs/2510.21890).
 - Song et al., *Score-Based Generative Modeling through Stochastic Differential Equations*, ICLR 2021. [arXiv:2011.13456](https://arxiv.org/abs/2011.13456).

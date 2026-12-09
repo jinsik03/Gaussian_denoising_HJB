@@ -117,8 +117,32 @@
         <div class="equation" data-equation="initial"></div>
         <div class="equation" data-equation="objective"></div>
         <p>Terminal penalty의 계수는 원하는 데이터의 표준편차 <i>a</i>와 diffusion coefficient <i>σ</i>에 맞춰 정했습니다. 이 선택 아래에서 score가 만든 reverse dynamics와 control의 최적 dynamics를 비교합니다.</p>
-        <h4>Value function은 남은 구간의 optimal expected return입니다.</h4>
-        <p><i>V</i>(<i>s</i>, <i>x</i>)는 현재 복원 시간 <i>s</i>, 상태 <i>y</i>(<i>s</i>) = <i>x</i>에서 시작해 남은 구간의 expected return를 최대화한 값입니다. Dynamic programming을 적용하면 HJB equation과 terminal condition을 얻습니다.</p>
+        <h4>HJB는 continuous-time Bellman optimality equation입니다.</h4>
+        <p><strong>Hamilton–Jacobi–Bellman (HJB) equation</strong>은 optimal expected return을 구하는 미분방정식입니다. Value function <i>V</i>(<i>s</i>, <i>x</i>)는 현재 시간 <i>s</i>, 상태 <i>x</i>에서 앞으로 얻을 수 있는 최대 expected return입니다.</p>
+        <p>Dynamic programming의 핵심은 <strong>짧은 구간에서 받은 reward와 그 이후의 optimal expected return을 합해, 현재 control을 선택한다</strong>는 것입니다. HJB는 이 원리를 각 시간과 상태에서 표현합니다.</p>
+        <h4>일반적인 expected return maximization 문제</h4>
+        <p>일반적인 <strong>1차원 controlled diffusion</strong>을 생각합니다. <i>f</i>, <i>g</i>는 SDE의 drift와 diffusion coefficient이며, <strong>running reward는 <i>r</i>, terminal reward는 Φ</strong>로 구분합니다. <i>s</i>는 현재 시간, <i>τ</i>는 <i>s</i>부터 <i>T</i>까지 증가하는 시간 변수이고, <i>w</i>는 Brownian motion입니다.</p>
+        <div class="equation" data-equation="controlFrameworkDynamics"></div>
+        <p>Control <i>u</i>의 expected return과 value function을 다음과 같이 둡니다. Admissible control은 현재까지의 정보만 사용하고, SDE와 expected return이 잘 정의되도록 하는 허용 가능한 control입니다. 아래에서는 최댓값이 달성되는 경우를 다룹니다.</p>
+        <div class="equation" data-equation="controlFrameworkReturn"></div>
+        <div class="equation" data-equation="controlFrameworkValue"></div>
+        <section class="hjb-theorem" aria-labelledby="hjb-theorem-title">
+          <h4 id="hjb-theorem-title">정리 — Expected return maximization과 HJB</h4>
+          <p>적절한 well-posedness, dynamic programming, smoothness·integrability 조건 및 admissible maximizing feedback의 존재를 가정합니다. 그러면 <strong>expected return maximization은 아래 HJB와 terminal condition을 풀고, 중괄호를 최대화하는 control을 선택하는 문제와 동치입니다.</strong></p>
+          <div class="equation" data-equation="controlFrameworkHjb"></div>
+          <p><i>U</i>는 각 시점에서 허용되는 control 값의 집합입니다.</p>
+          <ol>
+            <li><strong>최적화 문제에서 HJB로:</strong> 충분히 smooth한 value function은 HJB와 terminal condition을 만족합니다.</li>
+            <li><strong>HJB에서 최적화 문제로:</strong> 필요한 growth·integrability 조건을 만족하는 classical solution과 admissible maximizing feedback이 있으면, 그 해는 value function이고 해당 feedback은 optimal control입니다.</li>
+          </ol>
+          <details class="theorem-assumptions"><summary>정리의 가정</summary>
+            <p>Admissible controls 아래에서 SDE가 잘 정의되고 expected return이 유한하며 dynamic programming 원리가 성립한다고 가정합니다. Classical solution은 <i>s</i>에 대해 한 번, <i>x</i>에 대해 두 번 연속 미분 가능하고 terminal time까지 연속인 해입니다. Itô formula의 기댓값과 terminal limit를 정당화할 growth·integrability 조건이 필요하며, stochastic integral의 기댓값은 0이어야 합니다. 중괄호의 maximizer를 feedback으로 선택했을 때 그 control도 admissible해야 합니다.</p>
+            <p>이 정리는 dynamic programming과 verification theorem을 함께 요약합니다. <a href="https://www.math.kth.se/matstat/fofu/Equilibrium%20Course%20Lecture%20Notes.pdf#page=19">Björk (2012), §1.3, Theorems 1.3.1–1.3.2</a>.</p>
+          </details>
+        </section>
+        <h4>우리 Gaussian 문제에 대입하면</h4>
+        <div class="equation" data-equation="controlFrameworkSpecialization"></div>
+        <p>Diffusion 항이 control과 무관하므로 max 밖으로 나옵니다. 따라서 위 정리의 HJB와 terminal condition은 다음 식이 됩니다.</p>
         <div class="equation" data-equation="hjb"></div>
         <div class="equation" data-equation="terminal"></div>
         <p>중괄호 안은 <i>u</i>에 대한 concave quadratic입니다. 따라서 이를 최대화하는 control은 value function의 gradient입니다.</p>
@@ -143,7 +167,6 @@
         </ol>
         <p>이제 value function을 상태 <i>x</i>로 미분하면 최적 drift를 얻습니다. 앞에서 계산한 score drift와 같은 식입니다.</p>
         <div class="equation conclusion-equation" data-equation="feedbackFromAnsatz"></div>
-        <p>적절한 regularity, admissibility, integrability 조건 아래에서 control maximization 문제와 HJB는 동치이며, 그 해가 value function입니다.</p>
       </article>
     </section>
 
@@ -202,6 +225,7 @@
     <section id="references" class="references" aria-labelledby="references-title">
       <h2 id="references-title">References</h2>
       <ol>
+        <li><a href="https://www.math.kth.se/matstat/fofu/Equilibrium%20Course%20Lecture%20Notes.pdf#page=19">Tomas Björk. Equilibrium Theory in Continuous Time (2012)</a><span>§1.3, Theorems 1.3.1–1.3.2: HJB와 verification theorem.</span></li>
         <li><a href="https://arxiv.org/abs/2510.21890">Lai et al. The Principles of Diffusion Models (v3, 2026)</a><span>Diffusion models의 이론적 배경, Chapter 7의 OT·SB 관점과 Appendix C.2.</span></li>
         <li><a href="https://arxiv.org/abs/2011.13456">Song et al. Score-Based Generative Modeling through Stochastic Differential Equations (ICLR 2021)</a><span>Score와 reverse-time SDE의 연결.</span></li>
         <li><a href="https://arxiv.org/abs/2211.01364">Berner, Richter &amp; Ullrich. An optimal control perspective on diffusion-based generative modeling (TMLR 2024)</a><span>§2.1–2.2: log-density의 HJB와 stochastic optimal control.</span></li>

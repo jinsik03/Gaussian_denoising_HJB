@@ -274,3 +274,11 @@ details[open] > summary { margin-bottom: 13px; }
   .general-section, .takeaway-section { margin-top: 50px; }
   .site-header nav { flex-wrap: wrap; justify-content: center; gap: 8px 18px; padding: 12px 0; }
 }
+
+.hjb-theorem { margin: 30px 0; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.hjb-theorem h4 { margin-top: 0; }
+.hjb-theorem ol { padding-left: 24px; font-size: 18px; line-height: 1.85; }
+.hjb-theorem li + li { margin-top: 12px; }
+.theorem-assumptions { margin-top: 22px; }
+.theorem-assumptions summary { cursor: pointer; color: var(--teal); font-size: 16px; }
+.theorem-assumptions p { font-size: 16px; }
