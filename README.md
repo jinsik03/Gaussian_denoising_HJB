@@ -258,7 +258,62 @@ u^*(s,x)=g(T-s)^2\nabla_x V(s,x)
 
 HTML, CSS, JavaScript와 Canvas API로 구현한 static website입니다. 모든 sample과 통계는 브라우저 안에서 계산하며, 실행에 필요한 파일은 배포 폴더에 포함되어 있습니다. 수식은 로컬 `equations.js`가 native MathML로 렌더링하며 TeX annotation을 포함합니다.
 
-Forward Brownian increments와 reverse linear Gaussian SDE의 **exact Gaussian transition**으로 600개의 sample을 생성합니다. Forward endpoint를 reverse initial sample로 복사하고, reverse innovations는 별도 random stream에서 생성합니다. 각 frame의 sample은 이 정확한 transition으로 계산합니다. 화면에는 240개의 time interval을 사용합니다.
+### 시간 격자와 Euler–Maruyama step
+
+각 parameter 설정에서 600개 sample을 만들고, 시간 구간 [0,T]를 240등분합니다. Step size는 Δt=T/240이고, forward time과 sampling clock의 격자점은 각각 tₖ=kΔt, sₖ=kΔt입니다. 시작 시점을 포함한 241개 시점의 sample을 `Float64Array`에 저장합니다.
+
+Euler–Maruyama는 한 step 동안 drift와 diffusion coefficient를 현재 값으로 고정하는 수치 근사입니다. Brownian increment는 평균 0, 분산 Δt인 Gaussian이므로, controlled SDE의 한 step은 다음과 같이 근사합니다.
+
+```math
+y(s+\Delta t)\approx y(s)+u_s\Delta t
++\sigma\sqrt{\Delta t}\,\xi,
+\qquad \xi\sim\mathcal N(0,1).
+```
+
+Noise의 크기는 step size의 제곱근에 비례합니다. 아래 갱신식의 ξₖ는 각 sample과 step에서 새로 생성하는 표준정규 난수입니다.
+
+### Forward: Euler–Maruyama 형태의 정확한 갱신
+
+초기 sample은 N(m,a²)에서 뽑습니다. Forward SDE는 drift가 0이고 diffusion coefficient가 상수 σ이므로 다음 Euler–Maruyama step이 정확한 Brownian transition과 일치합니다.
+
+```math
+x(t_{k+1})=x(t_k)+\sigma\sqrt{\Delta t}\,\xi_k.
+```
+
+`model.js`의 `forwardScale`은 σ√Δt이며, 이전 sample에 `forwardScale * forwardNormal()`을 더합니다. 각 격자점의 이론적 분포는 N(m,a²+σ²tₖ)입니다.
+
+### Reverse: exact Gaussian transition
+
+Reverse drift는 σ²(m−y)/(a²+σ²(T−s))입니다. 이 linear SDE의 조건부 분포를 직접 계산할 수 있으므로, 현재 구현은 다음 **exact Gaussian transition**으로 sample을 갱신합니다.
+
+```math
+\begin{aligned}
+&y(s_{k+1})=m+
+\frac{a^2+\sigma^2(T-s_{k+1})}{a^2+\sigma^2(T-s_k)}
+\bigl(y(s_k)-m\bigr)\\
+&\quad+\sigma\sqrt{\Delta t\,
+\frac{a^2+\sigma^2(T-s_{k+1})}{a^2+\sigma^2(T-s_k)}}\,\xi_k.
+\end{aligned}
+```
+
+코드에서는 분산의 비율을 `ratio = nextVariance / currentVariance`로 계산하고, `m + ratio * (현재 sample - m)`에 `sqrt(sigma² * Δt * ratio)`를 표준편차로 갖는 noise를 더합니다.
+
+이 예제에서 Euler–Maruyama와 exact transition의 조건부 평균은 같습니다. 한 step의 조건부 분산은 Euler–Maruyama에서 σ²Δt, exact transition에서 σ²Δt×`ratio`입니다. 현재 구현은 이 정확한 분산을 사용해 격자점에서의 분포를 보존합니다. 240이라는 설정은 표시할 시점의 수를 정하며, 격자 사이의 연속 경로는 별도로 계산하지 않습니다.
+
+### 난수 생성과 재생
+
+- **표준정규 난수:** Seed가 있는 uniform 난수 생성기에 Box–Muller transform을 적용합니다. 기본 seed는 42이며, 같은 parameter와 seed로 다시 계산하면 같은 sample을 얻습니다.
+- **Forward와 reverse 연결:** Forward의 마지막 sample 배열을 reverse의 첫 배열로 복사합니다. Reverse noise는 seed에 `0x9E3779B9`를 XOR한 별도 난수 stream에서 생성합니다. Forward noise와 reverse innovation은 각각 새로 생성하며, 두 과정은 연결 시점의 sample을 공유합니다.
+- **Parameter와 재생:** Parameter를 바꾸면 현재 seed로 전체 sample 배열을 다시 계산합니다. **새 표본 생성**은 seed를 1 증가시킵니다. 재생과 시간 슬라이더는 저장된 배열에서 해당 시점의 sample을 읽습니다.
+- **Score와 HJB 비교:** 두 화면은 하나의 reverse sample 배열을 공유합니다. Drift 그래프에서는 `scoreDrift`와 `hjbDrift`를 각각 계산해 비교합니다.
+
+### Density와 histogram
+
+곡선은 해당 시점의 평균과 분산을 대입한 분석적 Gaussian density입니다. 화면에 표시되는 평균과 표준편차도 분석식의 값입니다. Histogram은 600개 sample을 bin에 나누고 각 bin의 높이를 **표본 수 / (600 × bin width)**로 계산합니다. Bin 수는 표시 범위와 a에 따라 36~120개로 정합니다. 가로축은 m을 중심으로 forward 마지막 분포의 표준편차의 4.2배까지 표시하며, 그 밖의 sample은 그래프에서 생략합니다.
+
+Histogram과 이론 곡선의 차이에는 유한한 sample 수와 binning의 영향이 포함됩니다. 위의 정확한 transition은 격자점에서 SDE의 시간 이산화 오차를 없애며, 실제 계산에는 난수 생성과 부동소수점 연산의 정밀도가 적용됩니다.
+
+### 파일 구성
 
 | 파일 | 역할 |
 |---|---|

@@ -224,6 +224,28 @@
       <p>이 Gaussian 최적과정의 시작·종료 분포를 고정하면 terminal reward의 기댓값도 고정됩니다. 따라서 같은 두 분포를 연결하는 과정들 중에서 energy를 최소화하는 Schrödinger bridge로 해석됩니다. 유한한 noise에서 SB는 path-space KL을 최소화하며, 시작·종료 분포를 고정한 적절한 small-noise limit에서 dynamic OT로 이어집니다.</p>
       <p class="reading-note">교재 연결: <a href="https://arxiv.org/pdf/2510.21890v3#page=220">§7.2.1 Dynamic OT</a>, <a href="https://arxiv.org/pdf/2510.21890v3#page=224">§7.2.3 Schrödinger Bridge</a>, <a href="https://arxiv.org/pdf/2510.21890v3#page=234">§7.3.3 Small-noise limit</a>, <a href="https://arxiv.org/pdf/2510.21890v3#page=482">Appendix C.2 Girsanov’s theorem</a>.</p>
     </section>
+    <section id="implementation" class="general-section" aria-labelledby="implementation-title">
+      <h2 id="implementation-title">Implementation</h2>
+      <details class="general-derivation">
+        <summary>Euler–Maruyama와 실제 sample 생성 방법</summary>
+        <p>600개 sample을 생성하고, forward와 reverse 각각 240개 구간으로 나누어 처음과 끝을 포함한 241개 시점의 위치를 저장합니다. 시간 간격은 Δ<i>t</i> = <i>T</i>/240이며 <i>t</i><sub><i>k</i></sub> = <i>s</i><sub><i>k</i></sub> = <i>k</i>Δ<i>t</i>입니다.</p>
+        <h3>Euler–Maruyama update</h3>
+        <p>Euler–Maruyama는 한 step 동안 drift를 현재 값으로 고정합니다. 앞의 controlled SDE에서는 다음과 같이 근사하며, 각 step과 sample에 새로운 standard normal ξ ∼ N(0, 1)을 사용합니다. 아래 격자점 갱신식에서는 이 난수를 ξ<sub><i>k</i></sub>로 씁니다.</p>
+        <div class="equation" data-equation="implementationEuler"></div>
+        <h3>Forward: Brownian increment</h3>
+        <p>초기 sample은 N(<i>m</i>, <i>a</i>²)에서 뽑습니다. Forward SDE는 drift가 0이고 diffusion coefficient가 상수이므로, Euler–Maruyama update가 정확한 Gaussian transition과 같습니다.</p>
+        <div class="equation" data-equation="implementationForward"></div>
+        <h3>Reverse: exact Gaussian transition</h3>
+        <p>구현에서는 Gaussian reverse SDE의 정확한 조건부 분포에서 다음 위치를 뽑습니다.</p>
+        <div class="equation" data-equation="implementationReverse"></div>
+        <p>조건부 평균은 같은 drift를 사용한 Euler–Maruyama와 같습니다. Noise variance는 <i>σ</i>²Δ<i>t</i>에 위 분산비를 곱한 값이므로 더 작습니다. 각 grid 시점의 transition을 정확히 계산하며, 시점 사이의 연속 경로는 계산하지 않습니다.</p>
+        <h3>난수와 두 복원 화면</h3>
+        <p>Seed로 생성한 균등난수를 Box–Muller 변환으로 standard normal로 바꿉니다. 기본 seed는 42이고, reverse에는 <code>seed ^ 0x9E3779B9</code>로 만든 별도 stream의 새로운 noise를 사용합니다. Forward의 마지막 sample을 reverse의 시작 위치로 복사합니다. <strong>새 표본 생성</strong>을 누르면 seed가 1 증가합니다.</p>
+        <p>Score와 HJB 화면은 동일한 reverse sample chain을 사용합니다. Drift 비교에서는 score와 value gradient를 각각 계산해 두 수식의 일치를 확인합니다.</p>
+        <h3>Histogram과 이론적 density</h3>
+        <p>Histogram은 표시 범위와 <i>a</i>에 따라 36–120개 bin을 사용합니다. 각 막대의 높이는 해당 bin의 표본 수를 600과 bin 너비의 곱으로 나눈 값입니다. 곡선과 화면의 평균·표준편차는 분석식으로 계산합니다. Histogram과 곡선의 차이에는 유한한 sample 수와 binning의 영향이 포함됩니다.</p>
+      </details>
+    </section>
     <section id="references" class="references" aria-labelledby="references-title">
       <h2 id="references-title">References</h2>
       <ol>

@@ -19,6 +19,7 @@
     const sub = (base, index) => node('msub', [base, index]);
     const sup = (base, power) => node('msup', [base, power]);
     const frac = (top, bottom) => node('mfrac', [top, bottom]);
+    const sqrt = (expression) => node('msqrt', [expression]);
     const square = (text) => sup(id(text), num(2));
     const paren = (...children) => row(op('('), ...children, op(')'));
     const bracket = (...children) => row(op('['), ...children, op(']'));
@@ -64,6 +65,11 @@
 
     const controlFunction = (name, state, clock, control) => call(name, row(state, op(','), clock, op(','), control));
     const controlMaximum = () => node('munder', [op('max', { movablelimits: 'true' }), row(id('u'), op('∈'), id('U'))]);
+    const stepTime = (clock, next = false) => sub(id(clock), next ? row(id('k'), op('+'), num(1)) : id('k'));
+    const stepSize = () => row(id('Δ'), id('t'));
+    const stepNoise = () => sub(id('ξ'), id('k'));
+    const stepVariance = (next = false) => row(square('a'), op('+'), square('σ'), paren(id('T'), op('−'), stepTime('s', next)));
+    const stepVarianceRatio = () => frac(stepVariance(true), stepVariance());
 
     const expressions = {
       forward: () => ({
@@ -260,6 +266,30 @@
         body: row(sub(id('V'), id('Gaussian', { mathvariant: 'normal' })), timeState(), op('='), square('σ'), id('V'), timeState(), op('+'), frac(square('σ'), num(2)), id('log', { mathvariant: 'normal' }), paren(num(2), id('π'), square('a'))),
         tex: String.raw`V_{\mathrm{Gaussian}}(s,x)=\sigma^{2}V(s,x)+\frac{\sigma^{2}}{2}\log(2\pi a^{2})`,
         label: 'The Gaussian example value function at s and x equals sigma squared times the normalized value V of s and x, plus sigma squared over two times log of two pi a squared.'
+      }),
+      implementationEuler: () => ({
+        body: row(
+          call('y', row(id('s'), op('+'), stepSize())), op('≈'), call('y', id('s')), op('+'),
+          sub(id('u'), id('s')), stepSize(), op('+'), id('σ'), sqrt(stepSize()), id('ξ')
+        ),
+        tex: String.raw`y(s+\Delta t)\approx y(s)+u_s\,\Delta t+\sigma\sqrt{\Delta t}\,\xi`,
+        label: 'One Euler–Maruyama step approximates y at s plus delta t by y at s plus the current control u sub s times delta t, plus sigma times the square root of delta t times a fresh standard normal xi.'
+      }),
+      implementationForward: () => ({
+        body: row(
+          call('x', stepTime('t', true)), op('='), call('x', stepTime('t')),
+          op('+'), id('σ'), sqrt(stepSize()), stepNoise()
+        ),
+        tex: String.raw`x(t_{k+1})=x(t_k)+\sigma\sqrt{\Delta t}\,\xi_k`,
+        label: 'The implemented forward update: x at t sub k plus one equals x at t sub k plus sigma times the square root of delta t times xi sub k. For constant-coefficient Brownian motion, this Euler–Maruyama update samples the exact transition.'
+      }),
+      implementationReverse: () => ({
+        body: lines(
+          row(call('y', stepTime('s', true)), op('='), id('m'), op('+'), stepVarianceRatio(), paren(call('y', stepTime('s')), op('−'), id('m'))),
+          continuation(op('+'), id('σ'), sqrt(row(stepSize(), stepVarianceRatio())), stepNoise())
+        ),
+        tex: String.raw`\begin{aligned}&y(s_{k+1})=m+\frac{a^2+\sigma^2(T-s_{k+1})}{a^2+\sigma^2(T-s_k)}\bigl(y(s_k)-m\bigr)\\&\quad+\sigma\sqrt{\Delta t\,\frac{a^2+\sigma^2(T-s_{k+1})}{a^2+\sigma^2(T-s_k)}}\,\xi_k.\end{aligned}`,
+        label: 'The implemented exact reverse transition: y at s sub k plus one equals m plus the ratio of a squared plus sigma squared times T minus s sub k plus one to a squared plus sigma squared times T minus s sub k, times y at s sub k minus m. Add sigma times the square root of delta t times that same ratio, times a fresh standard normal xi sub k.'
       }),
       controlFrameworkDynamics: () => ({
         body: lines(
