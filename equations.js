@@ -64,10 +64,6 @@
 
     const controlFunction = (name, state, clock, control) => call(name, row(state, op(','), clock, op(','), control));
     const controlMaximum = () => node('munder', [op('max', { movablelimits: 'true' }), row(id('u'), op('∈'), id('U'))]);
-    const admissibleMaximum = () => node('munder', [
-      op('max', { movablelimits: 'true' }),
-      node('mtable', [node('mtr', [node('mtd', [id('u')])]), node('mtr', [node('mtd', [node('mtext', ['admissible'])])])], { columnalign: 'center', rowspacing: '0.1em' })
-    ]);
 
     const expressions = {
       forward: () => ({
@@ -210,11 +206,11 @@
       }),
       generalHjb: () => ({
         body: lines(
-          row(num(0), op('='), partial('s'), op('−'), driftField(id('x'), reverseTime()), op('·'), gradientValue(), op('+'), generalDiffusionTerm(), op('−'), divergence(id('x'), reverseTime())),
-          continuation(op('+'), maximum(), op('{'), id('u'), op('·'), gradientValue(), op('−'), generalControlEnergy(id('u'), reverseTime()), op('}'))
+          row(partial('s'), op('−'), driftField(id('x'), reverseTime()), op('·'), gradientValue(), op('+'), generalDiffusionTerm(), op('−'), divergence(id('x'), reverseTime())),
+          continuation(op('+'), maximum(), op('{'), id('u'), op('·'), gradientValue(), op('−'), generalControlEnergy(id('u'), reverseTime()), op('}'), op('='), num(0))
         ),
-        tex: String.raw`\begin{aligned}0={}&V_s-f(x,T-s)\cdot\nabla_xV+\frac{g(T-s)^{2}}{2}\Delta_xV-\nabla_x\!\cdot f(x,T-s)\\&+\max_{u}\left\{u\cdot\nabla_xV-\frac{\lVert u\rVert^{2}}{2g(T-s)^{2}}\right\}.\end{aligned}`,
-        label: 'The general HJB equation: zero equals V sub s minus f at x and T minus s dotted with the x gradient of V, plus one half g of T minus s squared times the x Laplacian of V, minus the x divergence of f at x and T minus s. Add the maximum over u of u dotted with the x gradient of V minus the squared norm of u divided by twice g of T minus s squared.'
+        tex: String.raw`\begin{aligned}&V_s-f(x,T-s)\cdot\nabla_xV+\frac{g(T-s)^{2}}{2}\Delta_xV-\nabla_x\!\cdot f(x,T-s)\\&\quad+\max_{u}\left\{u\cdot\nabla_xV-\frac{\lVert u\rVert^{2}}{2g(T-s)^{2}}\right\}=0.\end{aligned}`,
+        label: 'The general HJB equation: V sub s minus f at x and T minus s dotted with the x gradient of V, plus one half g of T minus s squared times the x Laplacian of V, minus the x divergence of f at x and T minus s, plus the maximum over u of u dotted with the x gradient of V minus the squared norm of u divided by twice g of T minus s squared, equals zero.'
       }),
       generalTerminal: () => ({
         body: row(id('V'), paren(id('T'), op(','), id('x')), op('='), logDensity(num(0), id('x'))),
@@ -238,11 +234,11 @@
       }),
       generalLogPde: () => ({
         body: lines(
-          row(num(0), op('='), partial('s'), op('−'), driftField(id('x'), reverseTime()), op('·'), gradientValue(), op('+'), generalDiffusionTerm()),
-          continuation(op('+'), frac(diffusionSquared(reverseTime()), num(2)), normSquared(gradientValue()), op('−'), divergence(id('x'), reverseTime()))
+          row(partial('s'), op('−'), driftField(id('x'), reverseTime()), op('·'), gradientValue(), op('+'), generalDiffusionTerm()),
+          continuation(op('+'), frac(diffusionSquared(reverseTime()), num(2)), normSquared(gradientValue()), op('−'), divergence(id('x'), reverseTime()), op('='), num(0))
         ),
-        tex: String.raw`\begin{aligned}0={}&V_s-f(x,T-s)\cdot\nabla_xV+\frac{g(T-s)^{2}}{2}\Delta_xV\\&+\frac{g(T-s)^{2}}{2}\lVert\nabla_xV\rVert^{2}-\nabla_x\!\cdot f(x,T-s).\end{aligned}`,
-        label: 'The log-density PDE: zero equals V sub s minus f at x and T minus s dotted with the x gradient of V, plus one half g of T minus s squared times the x Laplacian of V, plus one half g of T minus s squared times the squared norm of the x gradient of V, minus the x divergence of f at x and T minus s.'
+        tex: String.raw`\begin{aligned}&V_s-f(x,T-s)\cdot\nabla_xV+\frac{g(T-s)^{2}}{2}\Delta_xV\\&\quad+\frac{g(T-s)^{2}}{2}\lVert\nabla_xV\rVert^{2}-\nabla_x\!\cdot f(x,T-s)=0.\end{aligned}`,
+        label: 'The log-density PDE: V sub s minus f at x and T minus s dotted with the x gradient of V, plus one half g of T minus s squared times the x Laplacian of V, plus one half g of T minus s squared times the squared norm of the x gradient of V, minus the x divergence of f at x and T minus s, equals zero.'
       }),
       generalReverse: () => ({
         body: lines(
@@ -285,8 +281,8 @@
         label: 'J of s, x, and control u is the conditional expectation, given y of s equals x, of the integral from s to T of the running reward r evaluated at y of tau, tau, and u sub tau, integrated with respect to tau, plus the terminal reward capital Phi at y of T.'
       }),
       controlFrameworkValue: () => ({
-        body: row(id('V'), timeState(), op('='), admissibleMaximum(), id('J'), paren(id('s'), op(','), id('x'), op(';'), id('u'))),
-        tex: String.raw`V(s,x)=\max_{\substack{u\\\mathrm{admissible}}}J(s,x;u)`,
+        body: row(id('V'), timeState(), op('='), maximum(), id('J'), paren(id('s'), op(','), id('x'), op(';'), id('u'))),
+        tex: String.raw`V(s,x)=\max_{u}J(s,x;u)`,
         label: 'V of s and x is the maximum of J of s, x, and u over admissible controls u. Attainment of the maximum is assumed.'
       }),
       controlFrameworkHjb: () => ({
@@ -297,7 +293,7 @@
             controlFunction('r', id('x'), id('s'), id('u')), op('}', { fence: 'true' }), op('='), num(0)),
           row(id('V'), paren(id('T'), op(','), id('x')), op('='), call('Φ', id('x')))
         ),
-        tex: String.raw`\begin{aligned}V_s+\max_{u\in U}\left\{f(x,s,u)V_x+\frac{g(x,s,u)^{2}}{2}V_{xx}+r(x,s,u)\right\}&=0,\\V(T,x)&=\Phi(x).\end{aligned}`,
+        tex: String.raw`\begin{aligned}&V_s+\max_{u\in U}\left\{f(x,s,u)V_x+\frac{g(x,s,u)^{2}}{2}V_{xx}+r(x,s,u)\right\}=0,\\&V(T,x)=\Phi(x).\end{aligned}`,
         label: 'The scalar HJB equation: V sub s plus the maximum over u in U of f at x, s, and u times V sub x, plus g at x, s, and u squared over two times V sub x x, plus the running reward r at x, s, and u, equals zero. The terminal condition is V of T and x equals capital Phi of x.'
       }),
       controlFrameworkSpecialization: () => ({
